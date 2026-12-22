@@ -76,4 +76,16 @@ def create_parser() -> argparse.ArgumentParser:
         help="Preview changes without renaming files.",
     )
 
+    duplicate_parser = subparsers.add_parser(
+        "find-duplicates",
+        help="Find duplicate files using SHA-256.",
+    )
+
+    duplicate_parser.add_argument(
+        "--source",
+        type=str,
+        required=True,
+        help="Directory to scan for duplicate files.",
+    )
+
     return parser
