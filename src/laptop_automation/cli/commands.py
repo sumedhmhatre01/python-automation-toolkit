@@ -1,5 +1,8 @@
 from pathlib import Path
 
+from laptop_automation.backup.backup_manager import (
+    create_backup,
+)
 from laptop_automation.cli.parser import create_parser
 from laptop_automation.core.exceptions import (
     FileOperationError,
@@ -27,13 +30,19 @@ def get_downloads_directory() -> Path:
     return Path.home() / "Downloads"
 
 
+# Project 01 - Automatic File Organizer
+
+
 def display_organization_plan(
     operations,
     downloads_directory: Path,
 ) -> None:
     """Display the planned file organization operations."""
     for operation in operations:
-        destination = operation.destination.relative_to(downloads_directory)
+        destination = operation.destination.relative_to(
+            downloads_directory
+        )
+
         print(f"{operation.source.name} -> {destination}")
 
 
@@ -56,8 +65,10 @@ def handle_organize_downloads(
 
     try:
         operations = plan_organization(directory)
+
     except FileOperationError as exc:
         print(f"Error: {exc}")
+
         logger.error(
             "Could not access organization directory: %s",
             exc,
@@ -76,14 +87,20 @@ def handle_organize_downloads(
         print("No files will be moved.")
 
     print()
-    display_organization_plan(operations, directory)
+
+    display_organization_plan(
+        operations,
+        directory,
+    )
 
     if dry_run:
         return
 
     print(f"\n{len(operations)} file(s) will be moved.\n")
 
-    confirmation = input("Do you want to continue? [y/N]: ").strip().lower()
+    confirmation = input(
+        "Do you want to continue? [y/N]: "
+    ).strip().lower()
 
     if confirmation not in {"y", "yes"}:
         print("Operation cancelled.")
@@ -94,6 +111,7 @@ def handle_organize_downloads(
 
     try:
         moved_files = execute_organization(operations)
+
     except Exception:
         logger.exception("File organization failed.")
         print("An error occurred while organizing the files.")
@@ -107,10 +125,16 @@ def handle_organize_downloads(
     )
 
 
+# Project 02 - Batch File Renamer
+
+
 def display_rename_plan(operations) -> None:
     """Display the planned file rename operations."""
     for operation in operations:
-        print(f"{operation.source.name} -> {operation.destination.name}")
+        print(
+            f"{operation.source.name} -> "
+            f"{operation.destination.name}"
+        )
 
 
 def handle_rename_files(
@@ -134,8 +158,10 @@ def handle_rename_files(
             prefix=prefix,
             padding=padding,
         )
+
     except (FileOperationError, ValidationError) as exc:
         print(f"Error: {exc}")
+
         logger.error(
             "Could not create rename plan: %s",
             exc,
@@ -154,6 +180,7 @@ def handle_rename_files(
         print("No files will be renamed.")
 
     print()
+
     display_rename_plan(operations)
 
     if dry_run:
@@ -161,7 +188,9 @@ def handle_rename_files(
 
     print(f"\n{len(operations)} file(s) will be renamed.\n")
 
-    confirmation = input("Do you want to continue? [y/N]: ").strip().lower()
+    confirmation = input(
+        "Do you want to continue? [y/N]: "
+    ).strip().lower()
 
     if confirmation not in {"y", "yes"}:
         print("Operation cancelled.")
@@ -172,20 +201,28 @@ def handle_rename_files(
 
     try:
         renamed_files = execute_renames(operations)
+
     except FileOperationError as exc:
         logger.error(
             "Batch rename failed: %s",
             exc,
         )
+
         print(f"Error: {exc}")
         return
 
-    print(f"\nSuccessfully renamed {len(renamed_files)} file(s).")
+    print(
+        f"\nSuccessfully renamed "
+        f"{len(renamed_files)} file(s)."
+    )
 
     logger.info(
         "Successfully renamed %d file(s).",
         len(renamed_files),
     )
+
+
+# Project 03 - Duplicate File Finder
 
 
 def handle_find_duplicates(source: str) -> None:
@@ -197,7 +234,11 @@ def handle_find_duplicates(source: str) -> None:
 
     try:
         duplicates = find_duplicates(directory)
-        wasted_space = calculate_wasted_space(duplicates)
+
+        wasted_space = calculate_wasted_space(
+            duplicates
+        )
+
     except FileOperationError as exc:
         print(f"Error: {exc}")
         return
@@ -215,26 +256,40 @@ def handle_find_duplicates(source: str) -> None:
         for file in group:
             print(f"  {file.relative_to(directory)}")
 
-    redundant_files = sum(len(group) - 1 for group in duplicates)
+    redundant_files = sum(
+        len(group) - 1 for group in duplicates
+    )
 
     print()
     print("=" * 50)
     print(f"Duplicate groups: {len(duplicates)}")
     print(f"Redundant files: {redundant_files}")
     print(f"Redundant data: {wasted_space:,} bytes")
-    print(f"Estimated savings: " f"{wasted_space / (1024 * 1024):.2f} MiB")
+
+    print(
+        f"Estimated savings: "
+        f"{wasted_space / (1024 * 1024):.2f} MiB"
+    )
+
     print("No files were modified.")
+
+
+# Project 04 - System Resource Monitor
 
 
 def handle_system_info() -> None:
     """Display system information and resource usage."""
     try:
         import psutil
+
     except ModuleNotFoundError as exc:
         if exc.name != "psutil":
             raise
 
-        print("Missing psutil. Run: " "python -m pip install -r requirements.txt")
+        print(
+            "Missing psutil. Run: "
+            "python -m pip install -r requirements.txt"
+        )
         return
 
     from laptop_automation.system.system_monitor import (
@@ -245,6 +300,7 @@ def handle_system_info() -> None:
 
     try:
         report = get_system_report()
+
     except (OSError, psutil.Error) as exc:
         print(f"Error collecting system information: {exc}")
         return
@@ -259,11 +315,25 @@ def handle_system_info() -> None:
 
     print("\nSYSTEM INFORMATION")
     print("-" * 50)
-    print(f"Operating System : {system['os']} {system['release']}")
+
+    print(
+        f"Operating System : "
+        f"{system['os']} {system['release']}"
+    )
+
     print(f"Architecture     : {system['architecture']}")
     print(f"Processor        : {system['processor']}")
-    print(f"Physical Cores   : {system['physical_cores'] or 'Unknown'}")
-    print(f"Logical Cores    : {system['logical_cores'] or 'Unknown'}")
+
+    print(
+        f"Physical Cores   : "
+        f"{system['physical_cores'] or 'Unknown'}"
+    )
+
+    print(
+        f"Logical Cores    : "
+        f"{system['logical_cores'] or 'Unknown'}"
+    )
+
     print(f"System Uptime    : {report['uptime']}")
 
     print("\nCPU USAGE")
@@ -290,6 +360,158 @@ def handle_system_info() -> None:
     print("System report generated successfully.")
 
 
+# Project 05 - Excel and CSV Automation
+
+
+def handle_process_data(
+    source: list[str],
+    output: str,
+    remove_duplicates: bool = False,
+) -> None:
+    """Process, merge and convert Excel and CSV files."""
+    try:
+        from laptop_automation.documents.data_processor import (
+            process_data,
+        )
+
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"pandas", "openpyxl"}:
+            raise
+
+        print(
+            "Missing dependency. Run: "
+            "python -m pip install -r requirements.txt"
+        )
+        return
+
+    input_files = [
+        Path(file).expanduser()
+        for file in source
+    ]
+
+    output_path = Path(output).expanduser()
+
+    print()
+    print("EXCEL AND CSV AUTOMATION")
+    print("=" * 50)
+
+    print("\nINPUT FILES")
+    print("-" * 50)
+
+    for file in input_files:
+        print(f"  {file}")
+
+    print()
+    print(f"Output file       : {output_path}")
+    print(f"Total input files : {len(input_files)}")
+
+    print(
+        "Remove duplicates : "
+        f"{'Yes' if remove_duplicates else 'No'}"
+    )
+
+    print("\nProcessing data...")
+
+    try:
+        row_count = process_data(
+            input_files=input_files,
+            output_path=output_path,
+            drop_duplicates=remove_duplicates,
+        )
+
+    except (FileOperationError, ValidationError) as exc:
+        print(f"Error: {exc}")
+        return
+
+    except ImportError as exc:
+        print(f"Dependency error: {exc}")
+        print(
+            "Run: python -m pip install -r requirements.txt"
+        )
+        return
+
+    print()
+    print("PROCESSING REPORT")
+    print("=" * 50)
+    print(f"Files processed   : {len(input_files)}")
+    print(f"Rows exported     : {row_count}")
+
+    print(
+        f"Output format     : "
+        f"{output_path.suffix[1:].upper()}"
+    )
+
+    print(f"Output location   : {output_path.resolve()}")
+
+    print()
+    print("Data processed successfully.")
+    print("Original input files remain unchanged.")
+
+
+# Project 06 - Automatic File Backup
+
+
+def handle_backup(
+    source: str,
+    destination: str,
+) -> None:
+    """Create a timestamped ZIP backup."""
+    source_path = Path(source).expanduser()
+    destination_path = Path(destination).expanduser()
+
+    print()
+    print("AUTOMATIC FILE BACKUP")
+    print("=" * 50)
+
+    print(f"Source directory      : {source_path}")
+    print(f"Destination directory : {destination_path}")
+
+    print("\nCreating ZIP backup...")
+
+    try:
+        backup_path = create_backup(
+            source=source_path,
+            destination=destination_path,
+        )
+
+    except (
+        FileOperationError,
+        ValidationError,
+        OSError,
+    ) as exc:
+        print(f"Error: {exc}")
+        return
+
+    try:
+        backup_size = backup_path.stat().st_size
+
+    except OSError as exc:
+        print(f"Backup created: {backup_path}")
+        print(f"Could not retrieve backup size: {exc}")
+        return
+
+    print()
+    print("BACKUP REPORT")
+    print("=" * 50)
+
+    print(f"Backup name     : {backup_path.name}")
+    print(f"Backup location : {backup_path.resolve()}")
+    print(f"Backup format   : ZIP")
+    print(f"Backup size     : {backup_size:,} bytes")
+
+    print(
+        f"Backup size     : "
+        f"{backup_size / (1024 * 1024):.2f} MiB"
+    )
+
+    print()
+    print("Backup created successfully.")
+    print("Original files remain unchanged.")
+
+
+# Main Command-Line Interface
+
+
 def main() -> None:
     """Run the command-line interface."""
     parser = create_parser()
@@ -297,12 +519,6 @@ def main() -> None:
 
     if args.command == "version":
         print(f"Laptop Automation Toolkit v{VERSION}")
-
-    elif args.command == "system-info":
-        handle_system_info()
-
-    elif args.command == "screenshot":
-        print("Screenshot module coming soon.")
 
     elif args.command == "organize-downloads":
         handle_organize_downloads(
@@ -321,6 +537,22 @@ def main() -> None:
     elif args.command == "find-duplicates":
         handle_find_duplicates(
             source=args.source,
+        )
+
+    elif args.command == "system-info":
+        handle_system_info()
+
+    elif args.command == "process-data":
+        handle_process_data(
+            source=args.source,
+            output=args.output,
+            remove_duplicates=args.remove_duplicates,
+        )
+
+    elif args.command == "backup":
+        handle_backup(
+            source=args.source,
+            destination=args.destination,
         )
 
     else:
